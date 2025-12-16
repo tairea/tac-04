@@ -78,3 +78,11 @@ interface HealthCheckResponse {
   version: string;
   uptime_seconds: number;
 }
+
+// Theme Types
+type Theme = 'light' | 'dark';
+
+interface ThemePreference {
+  theme: Theme;
+  lastUpdated: string;
+}
