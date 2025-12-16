@@ -1,12 +1,14 @@
 import './style.css'
 import { api } from './api/client'
 
-// Global state
-let currentResults: QueryResponse | null = null;
-let availableTables: TableSchema[] = [];
+// Theme constants
+const THEME_STORAGE_KEY = 'theme-preference';
+const DARK_THEME = 'dark';
+const LIGHT_THEME = 'light';
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
+  initializeTheme();
   initializeQueryInput();
   initializeFileUpload();
   initializeModal();
@@ -110,7 +112,6 @@ async function loadDatabaseSchema() {
   try {
     const response = await api.getSchema();
     if (!response.error) {
-      availableTables = response.tables;
       displayTables(response.tables);
     }
   } catch (error) {
@@ -120,8 +121,6 @@ async function loadDatabaseSchema() {
 
 // Display query results
 function displayResults(response: QueryResponse, query: string) {
-  currentResults = response;
-  
   const resultsSection = document.getElementById('results-section') as HTMLElement;
   const sqlDisplay = document.getElementById('sql-display') as HTMLDivElement;
   const resultsContainer = document.getElementById('results-container') as HTMLDivElement;
@@ -399,17 +398,68 @@ async function loadSampleData(sampleType: string) {
   try {
     const filename = sampleType === 'users' ? 'users.json' : 'products.csv';
     const response = await fetch(`/sample-data/${filename}`);
-    
+
     if (!response.ok) {
       throw new Error('Failed to load sample data');
     }
-    
+
     const blob = await response.blob();
     const file = new File([blob], filename, { type: blob.type });
-    
+
     // Upload the file
     await handleFileUpload(file);
   } catch (error) {
     displayError(error instanceof Error ? error.message : 'Failed to load sample data');
+  }
+}
+
+// Theme functionality
+function initializeTheme() {
+  // Load saved theme or default to light
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
+  const theme = savedTheme || LIGHT_THEME;
+
+  // Apply theme
+  applyTheme(theme);
+
+  // Set up toggle button click handler
+  const toggleButton = document.getElementById('theme-toggle') as HTMLButtonElement;
+  if (toggleButton) {
+    toggleButton.addEventListener('click', toggleTheme);
+  }
+}
+
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute('data-theme') as Theme | null;
+  const newTheme = currentTheme === DARK_THEME ? LIGHT_THEME : DARK_THEME;
+
+  applyTheme(newTheme);
+  localStorage.setItem(THEME_STORAGE_KEY, newTheme);
+}
+
+function applyTheme(theme: Theme) {
+  // Set data-theme attribute on document root
+  if (theme === DARK_THEME) {
+    document.documentElement.setAttribute('data-theme', DARK_THEME);
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+
+  // Update toggle button
+  updateThemeToggleButton(theme);
+}
+
+function updateThemeToggleButton(theme: Theme) {
+  const toggleButton = document.getElementById('theme-toggle') as HTMLButtonElement;
+  if (!toggleButton) return;
+
+  if (theme === DARK_THEME) {
+    toggleButton.textContent = '🌙';
+    toggleButton.setAttribute('aria-label', 'Toggle light mode');
+    toggleButton.setAttribute('title', 'Toggle light mode');
+  } else {
+    toggleButton.textContent = '☀️';
+    toggleButton.setAttribute('aria-label', 'Toggle dark mode');
+    toggleButton.setAttribute('title', 'Toggle dark mode');
   }
 }
